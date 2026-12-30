@@ -20,6 +20,6 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: npm run teste-acesso
+      - run: npx tsx teste-moeda.ts
         env:
           LOJAS: ${{ inputs.lojas }}

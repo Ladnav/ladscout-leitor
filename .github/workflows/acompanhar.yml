@@ -1,0 +1,29 @@
+name: Acompanhar de perto
+on:
+  schedule:
+    # De hora em hora. O GitHub costuma atrasar alguns minutos.
+    - cron: "42 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: acompanhar
+  cancel-in-progress: false
+
+jobs:
+  ler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx tsx acompanhar.ts
+        env:
+          ACOMPANHAR_URL: https://ladscout.hueara.workers.dev
+          ACOMPANHAR_TOKEN: ${{ secrets.ACOMPANHAR_TOKEN }}

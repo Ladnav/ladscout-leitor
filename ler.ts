@@ -7,31 +7,14 @@
  * Recusa (403 ou 429) não: a loja para ali e só volta na próxima coleta.
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { CABECALHOS_NAVEGADOR, LEITORES, type Resposta } from "./src/lojas/index";
+import { LojaRecusou, baixar, esperar } from "./src/baixar";
+import { CABECALHOS_NAVEGADOR, LEITORES } from "./src/lojas/index";
 import type { ProdutoColetado } from "./src/lojas/tipos";
 
 const PAUSA_MS = 1500;
 const MAX_PAGINAS = Number(process.env.MAX_PAGINAS || Infinity);
 
-class LojaRecusou extends Error {}
 interface Secao { caminho: string; lidaEm: number; paginas: number; concluida: boolean; erro?: string; produtos: ProdutoColetado[]; semPreco: string[] }
-
-const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
-
-async function baixar(url: string, cabecalhos: Record<string, string>, pausa: number): Promise<Resposta> {
-  for (let tentativa = 1; ; tentativa++) {
-    try {
-      const r = await fetch(url, { headers: cabecalhos, signal: AbortSignal.timeout(60_000) });
-      if (r.status === 403 || r.status === 429) throw new LojaRecusou(`HTTP ${r.status}`);
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
-      const latin1 = /charset=iso-8859-1/i.test(r.headers.get("content-type") ?? "");
-      return { corpo: latin1 ? new TextDecoder("iso-8859-1").decode(await r.arrayBuffer()) : await r.text(), cabecalhos: r.headers };
-    } catch (e) {
-      if (e instanceof LojaRecusou || tentativa >= 3) throw e;
-      await esperar(tentativa === 1 ? Math.max(5000, pausa) : 20_000);
-    }
-  }
-}
 
 const secoes = JSON.parse(readFileSync(new URL("./secoes.json", import.meta.url), "utf8")) as Record<string, string[]>;
 const lojas = (process.argv[2] ?? "").split(",").filter(Boolean);

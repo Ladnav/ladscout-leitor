@@ -1,6 +1,10 @@
 name: Teste de acesso às lojas
 on:
   workflow_dispatch:
+    inputs:
+      lojas:
+        description: "Só estas lojas, separadas por vírgula (vazio = todas)"
+        required: false
 
 permissions:
   contents: read
@@ -17,3 +21,5 @@ jobs:
           cache: npm
       - run: npm ci --ignore-scripts
       - run: npm run teste-acesso
+        env:
+          LOJAS: ${{ inputs.lojas }}

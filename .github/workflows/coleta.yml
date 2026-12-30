@@ -1,0 +1,52 @@
+name: Coleta
+on:
+  schedule:
+    # 8h07, 14h07 e 20h07 de Brasília.
+    - cron: "7 11,17,23 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coleta
+  cancel-in-progress: false
+
+jobs:
+  ler:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        lojas:
+          - kabum
+          - waz
+          - infostore
+          - fujioka
+          - vuugo
+          - cdw
+          - lego
+          - fastshop
+          - decathlon
+          - samsung,acer,motorola
+          - rihappy,copag,actionnew
+          - electrolux,brastemp,consul
+          - arno,kitchenaid,panasonic
+          - dutra,akko
+          # As sete ficam na mesma plataforma (Shopify): uma depois da outra.
+          - games401,facetoface,gamezilla,hairyt,hobbiesville,deckout,vgplus
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npx tsx ler.ts "${{ matrix.lojas }}"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: leituras-${{ strategy.job-index }}
+          path: leituras/
+          retention-days: 3

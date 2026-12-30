@@ -16,10 +16,11 @@ const SECOES: [loja: string, caminho: string][] = [
   ["hairyt", "pokemon-sealed-product"], ["hobbiesville", "pokemon-booster-boxes"], ["deckout", "pokemon-sealed"], ["vgplus", "all-ps5"],
 ];
 
+const SO = (process.env.LOJAS ?? "").split(",").filter(Boolean);
 const esperar = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 let aceitas = 0;
 
-for (const [loja, caminho] of SECOES) {
+for (const [loja, caminho] of SECOES.filter(([l]) => SO.length === 0 || SO.includes(l))) {
   const leitor = LEITORES[loja];
   if (!leitor) { console.log(`${loja}: sem leitor`); continue; }
   const inicio = Date.now();
@@ -27,7 +28,10 @@ for (const [loja, caminho] of SECOES) {
     const r = await fetch(leitor.url(caminho, 1), {
       headers: leitor.cabecalhos ?? CABECALHOS_NAVEGADOR, signal: AbortSignal.timeout(30_000),
     });
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    if (!r.ok) {
+      const texto = (await r.text()).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
+      throw new Error(`HTTP ${r.status}, servidor "${r.headers.get("server") ?? "não informado"}": ${texto}`);
+    }
     const latin1 = /charset=iso-8859-1/i.test(r.headers.get("content-type") ?? "");
     const corpo = latin1 ? new TextDecoder("iso-8859-1").decode(await r.arrayBuffer()) : await r.text();
     const lida = leitor.ler({ corpo, cabecalhos: r.headers }, 1, Math.floor(Date.now() / 1000));
@@ -35,8 +39,8 @@ for (const [loja, caminho] of SECOES) {
     aceitas++;
     console.log(`ok       ${loja}: ${lida.produtos.length} produtos, ${lida.totalPaginas} páginas, ${Date.now() - inicio} ms`);
   } catch (e) {
-    console.log(`FALHOU   ${loja}: ${(e as Error).message.slice(0, 160)}`);
+    console.log(`FALHOU   ${loja}: ${(e as Error).message.slice(0, 300)}`);
   }
   await esperar(3000);
 }
-console.log(`${aceitas} de ${SECOES.length} lojas lidas`);
+console.log(`${aceitas} lojas lidas`);

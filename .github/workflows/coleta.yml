@@ -37,6 +37,8 @@ jobs:
           - electrolux,brastemp,consul
           - arno,kitchenaid,panasonic
           - dutra,akko
+          - artwalk,authenticfeet
+          - asics,mizuno,olympikus
           # As sete ficam na mesma plataforma (Shopify): uma depois da outra.
           - games401,facetoface,gamezilla,hairyt,hobbiesville,deckout,vgplus
     steps:

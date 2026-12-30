@@ -16,13 +16,15 @@ export const promocaoSchema = z.object({
   /** Preço no Pix só para assinantes (Prime do KaBuM), em centavos. O preço principal é o de todos. */
   pp: z.number().int().positive().nullable(),
   s: z.array(z.enum(SELOS)).max(SELOS.length),
+  /** Tamanhos à venda no preço principal (tênis): desconto que só vale no 34 precisa dizer isso. */
+  t: z.array(z.string().min(1).max(12)).max(60).optional(),
 });
 export type Promocao = z.infer<typeof promocaoSchema>;
 
 /** Texto que vai para o banco; null quando não há nada a guardar. */
 export function promocaoParaBanco(p: Promocao | null | undefined): string | null {
-  if (!p || (p.n == null && p.pp == null && p.s.length === 0)) return null;
-  return JSON.stringify({ n: p.n, ate: p.ate, pp: p.pp, s: [...p.s].sort() });
+  if (!p || (p.n == null && p.pp == null && p.s.length === 0 && !p.t?.length)) return null;
+  return JSON.stringify({ n: p.n, ate: p.ate, pp: p.pp, s: [...p.s].sort(), ...(p.t?.length ? { t: p.t } : {}) });
 }
 
 /** Um produto lido da página de uma loja, já normalizado. Valores em centavos. */

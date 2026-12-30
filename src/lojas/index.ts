@@ -8,7 +8,7 @@ import { LOJAS_SHOPIFY, conferirMoeda, lerPaginaShopify, urlSecaoShopify } from 
 import { LOJA_KABUM, lerPaginaKabum, urlCategoriaKabum } from "./kabum";
 import type { PaginaColetada } from "./tipos";
 import { LOJA_VUUGO, PAUSA_VUUGO_MS, lerPaginaVuugo, urlCategoriaVuugo } from "./vuugo";
-import { LOJAS_VTEX, lerPaginaVtex, totalDoCabecalho, urlCategoriaVtex } from "./vtex";
+import { LOJAS_CALCADO, LOJAS_VTEX, lerPaginaVtex, totalDoCabecalho, urlCategoriaVtex } from "./vtex";
 
 /** O que o coletor recebeu da loja: o corpo e os cabeçalhos (a VTEX manda o total num deles). */
 export interface Resposta { corpo: string; cabecalhos: Headers }
@@ -67,5 +67,7 @@ export const LEITORES: Record<string, Leitor> = {
     url: (caminho: string, pagina: number) => urlCategoriaVtex(loja, caminho, pagina),
     ler: (r: Resposta, pagina: number) => lerPaginaVtex(loja, r.corpo, pagina, totalDoCabecalho(r.cabecalhos.get("resources")), true),
     cabecalhos: { ...CABECALHOS_NAVEGADOR, accept: "application/json" },
+    // Nessas, a leitura só pede o que está à venda: quem não vem na lista acabou.
+    ...(LOJAS_CALCADO.has(loja) ? { confereAusentes: true } : {}),
   } satisfies Leitor])),
 };

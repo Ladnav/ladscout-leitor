@@ -5,7 +5,8 @@
  * Só entram lojas cujo robots.txt não proíbe esse caminho (a iByte proíbe e ficou de fora).
  * O caminho de cada categoria é o filtro da VTEX, ex.: "C:/12/34/".
  * A VTEX entrega 50 produtos por página e no máximo 2.500 por filtro; categorias maiores
- * são divididas em subcategorias ao cadastrar (scripts/acervo-local.sql).
+ * são divididas em subcategorias ao cadastrar (scripts/acervo-local.sql). Dá para juntar filtros com "&":
+ * "C:/12/&isAvailablePerSalesChannel_1:1" traz só o que está à venda.
  */
 import { z } from "zod";
 import { ehCartaLacrada } from "../analise/cartas";
@@ -35,7 +36,25 @@ export const LOJAS_VTEX: Record<string, string> = {
   kitchenaid: "www.kitchenaid.com.br",
   panasonic: "loja.panasonic.com.br",
   lego: "www.lego.com.br",
+  // Tênis. Conferidas em 30/12/2026: o robots.txt das cinco libera o catálogo.
+  artwalk: "www.artwalk.com.br",
+  authenticfeet: "www.authenticfeet.com.br",
+  asics: "www.asics.com.br",
+  mizuno: "www.mizuno.com.br",
+  olympikus: "www.olympikus.com.br",
 };
+
+/** Lojas de calçado: cada opção do produto é um tamanho, e as seções são lidas só com o que está à venda. */
+export const LOJAS_CALCADO = new Set(["artwalk", "authenticfeet", "asics", "mizuno", "olympikus"]);
+/** As seções de calçado também têm chinelo, chuteira e meia. */
+const ehTenis = (nome: string) => /(^|\s)t[eê]nis(\s|$)/i.test(nome);
+
+/** O tamanho de uma opção: o campo se chama "Tamanho", "Tamanhos" ou "Selecione o Tamanho", conforme a loja. */
+function tamanhoDaOpcao(item: Record<string, unknown>): string | null {
+  const campo = z.array(z.string()).safeParse(item.variations).data?.find((v) => /tamanho/i.test(v));
+  const valor = campo ? z.array(z.string()).safeParse(item[campo]).data?.[0]?.trim() : undefined;
+  return valor && valor.length <= 12 ? valor : null;
+}
 
 /** Loja que fica numa pasta do endereço, e não na raiz: vale para o catálogo e para a página do produto. */
 const PASTA: Record<string, string> = { samsung: "/br" };
@@ -47,13 +66,14 @@ const PASTA: Record<string, string> = { samsung: "/br" };
 const FILTROS: Record<string, (nome: string) => boolean> = {
   copag: ehCartaLacrada,
   rihappy: ehCartaLacrada,
+  ...Object.fromEntries([...LOJAS_CALCADO].map((l) => [l, ehTenis])),
 };
 
 export function urlCategoriaVtex(loja: string, caminho: string, pagina: number): string {
   const host = LOJAS_VTEX[loja];
   if (!host) throw new Error(`loja VTEX desconhecida: ${loja}`);
   const de = (pagina - 1) * POR_PAGINA_VTEX;
-  return `https://${host}${PASTA[loja] ?? ""}/api/catalog_system/pub/products/search?fq=${encodeURIComponent(caminho)}&_from=${de}&_to=${de + POR_PAGINA_VTEX - 1}`;
+  return `https://${host}${PASTA[loja] ?? ""}/api/catalog_system/pub/products/search?${caminho.split("&").map((f) => `fq=${encodeURIComponent(f)}`).join("&")}&_from=${de}&_to=${de + POR_PAGINA_VTEX - 1}`;
 }
 
 const ofertaSchema = z.object({
@@ -123,6 +143,9 @@ export function lerPaginaVtex(loja: string, corpo: string, pagina: number, total
     }
     opcoes.sort((a, b) => Number(b.emEstoque) - Number(a.emEstoque) || a.pix - b.pix);
     const melhor = opcoes[0]!;
+    const tamanhos = LOJAS_CALCADO.has(loja) && melhor.emEstoque
+      ? [...new Set(opcoes.filter((o) => o.emEstoque && o.pix === melhor.pix).flatMap((o) => tamanhoDaOpcao(o.item) ?? []))]
+        .sort((a, b) => a.localeCompare(b, "pt-BR", { numeric: true })).slice(0, 60) : [];
     // EAN falso: só zeros, ou zeros + o próprio código do produto (a Waz faz isso quando não tem).
     const e = melhor.item.ean ?? "";
     const ean = /^\d{8,14}$/.test(e) && !/^0+$/.test(e) && e.replace(/^0+/, "") !== p.data.productId ? e : null;
@@ -147,6 +170,7 @@ export function lerPaginaVtex(loja: string, corpo: string, pagina: number, total
       preco: centavos(melhor.preco),
       precoPix: centavos(melhor.pix),
       emEstoque: melhor.emEstoque,
+      ...(tamanhos.length ? { promocao: { n: null, ate: null, pp: null, s: [], t: tamanhos } } : {}),
     });
   }
   const totalPaginas = total == null

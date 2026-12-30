@@ -11,6 +11,7 @@ const SECOES: [loja: string, caminho: string][] = [
   ["electrolux", "C:/1000102/1000103/"], ["brastemp", "C:/1/7/"], ["consul", "C:/1/7/"], ["arno", "C:/121/134/"],
   ["kitchenaid", "C:/1/"], ["panasonic", "C:/2/3/"], ["dutra", "ferramentas-ferramentas-eletricas-furadeiras-eletricas"],
   ["decathlon", "bicicletas"],
+  ["artwalk", "C:/1000064/&isAvailablePerSalesChannel_1:1"], ["authenticfeet", "C:/1000053/&isAvailablePerSalesChannel_1:1"], ["asics", "C:/1/&isAvailablePerSalesChannel_1:1"], ["mizuno", "C:/1/5/&isAvailablePerSalesChannel_1:1"], ["olympikus", "C:/1/5/&isAvailablePerSalesChannel_1:1"],
   ["vuugo", "video-cards-563"], ["cdw", "computers/laptops-2-in-1s/?w=CB"], ["dell", "dell-laptops/scr/laptop"], ["akko", "17"],
   ["games401", "pokemon-sealed-product"], ["facetoface", "pokemon-sealed"], ["gamezilla", "sealed-products-pokemon-all-products"],
   ["hairyt", "pokemon-sealed-product"], ["hobbiesville", "pokemon-booster-boxes"], ["deckout", "pokemon-sealed"], ["vgplus", "all-ps5"],

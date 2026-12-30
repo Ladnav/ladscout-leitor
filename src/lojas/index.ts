@@ -4,7 +4,7 @@ import { LOJA_CDW, PAUSA_CDW_MS, lerPaginaCdw, urlCategoriaCdw } from "./cdw";
 import { LOJA_DECATHLON, PAUSA_DECATHLON_MS, lerPaginaDecathlon, urlCategoriaDecathlon } from "./decathlon";
 import { LOJA_DELL, PAUSA_DELL_MS, lerPaginaDell, urlCategoriaDell } from "./dell";
 import { LOJA_DUTRA, PAUSA_DUTRA_MS, lerPaginaDutra, urlCategoriaDutra } from "./dutra";
-import { LOJAS_SHOPIFY, lerPaginaShopify, urlSecaoShopify } from "./shopify";
+import { LOJAS_SHOPIFY, conferirMoeda, lerPaginaShopify, urlSecaoShopify } from "./shopify";
 import { LOJA_KABUM, lerPaginaKabum, urlCategoriaKabum } from "./kabum";
 import type { PaginaColetada } from "./tipos";
 import { LOJA_VUUGO, PAUSA_VUUGO_MS, lerPaginaVuugo, urlCategoriaVuugo } from "./vuugo";
@@ -60,7 +60,7 @@ export const LEITORES: Record<string, Leitor> = {
   },
   ...Object.fromEntries(Object.keys(LOJAS_SHOPIFY).map((loja) => [loja, {
     url: (secao: string, pagina: number) => urlSecaoShopify(loja, secao, pagina),
-    ler: (r: Resposta, pagina: number) => lerPaginaShopify(loja, r.corpo, pagina),
+    ler: (r: Resposta, pagina: number) => { conferirMoeda(loja, r.cabecalhos); return lerPaginaShopify(loja, r.corpo, pagina); },
     cabecalhos: {}, confereAusentes: true,
   } satisfies Leitor])),
   ...Object.fromEntries(Object.keys(LOJAS_VTEX).map((loja) => [loja, {

@@ -26,8 +26,15 @@ const SEM_FILTRO = new Set(["vgplus"]);
 /** Produtos por página. Cada um pode ter várias versões; o coletor divide o envio. */
 const POR_PAGINA = 200;
 
+/** country=CA: sem isso, a Deck Out e a Hobbiesville respondem em dólar americano para quem está fora do Canadá (visto em 30/12/2026). */
 export function urlSecaoShopify(loja: string, secao: string, pagina: number): string {
-  return `${LOJAS_SHOPIFY[loja]}/collections/${secao}/products.json?limit=${POR_PAGINA}&page=${pagina}`;
+  return `${LOJAS_SHOPIFY[loja]}/collections/${secao}/products.json?limit=${POR_PAGINA}&page=${pagina}&country=CA`;
+}
+
+/** A loja diz a moeda da resposta num cookie. Outra moeda vira queda falsa de quase 30%: melhor não ler. */
+export function conferirMoeda(loja: string, cabecalhos: Headers): void {
+  const moeda = cabecalhos.get("set-cookie")?.match(/\bcart_currency=([A-Z]{3})/)?.[1];
+  if (moeda && moeda !== "CAD") throw new Error(`${loja} respondeu em ${moeda}, não em dólar canadense`);
 }
 
 const respostaSchema = z.object({

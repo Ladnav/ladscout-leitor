@@ -1,0 +1,23 @@
+name: Reserva
+# O horário do GitHub pode atrasar horas. Aqui ele só começa a coleta se nenhuma começou nas últimas 6 horas e 15 minutos.
+on:
+  schedule:
+    - cron: "37 11,17,23 * * *"
+  workflow_dispatch:
+
+permissions:
+  actions: write
+
+jobs:
+  conferir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ULTIMA=$(gh run list -w coleta.yml -b main -L 10 --json createdAt,conclusion -q '[.[]|select(.conclusion!="cancelled")][0].createdAt // "2000-01-01T00:00:00Z"')
+          IDADE=$(( ($(date -u +%s) - $(date -u -d "$ULTIMA" +%s)) / 60 ))
+          echo "última coleta há $IDADE minutos"
+          if [ "$IDADE" -ge 375 ]; then gh workflow run coleta.yml --ref main; echo "coleta iniciada"; else echo "não precisa"; fi
